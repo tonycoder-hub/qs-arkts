@@ -1,0 +1,10 @@
+{
+  "modelVersion": "6.1.1",
+  "name": "qs-arkts",
+  "version": "1.0.0",
+  "description": "ArkTS port of qs — querystring parser/stringifier",
+  "main": "Index.ets",
+  "author": "",
+  "license": "BSD-3-Clause",
+  "dependencies": {}
+}

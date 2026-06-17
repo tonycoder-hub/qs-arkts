@@ -1,0 +1,9 @@
+{
+  "string": [
+    { "name": "app_name", "value": "qs-arkts" },
+    { "name": "module_desc", "value": "qs library module" },
+    { "name": "EntryAbility_desc", "value": "Main entry ability" },
+    { "name": "EntryAbility_label", "value": "qs-arkts" },
+    { "name": "internet_reason", "value": "Need network access for HTTP tests" }
+  ]
+}

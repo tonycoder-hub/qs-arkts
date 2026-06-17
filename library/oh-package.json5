@@ -1,0 +1,10 @@
+{
+  "modelVersion": "6.1.1",
+  "name": "library",
+  "version": "1.0.0",
+  "description": "qs library module",
+  "main": "./src/main/ets/Index.ets",
+  "author": "",
+  "license": "BSD-3-Clause",
+  "dependencies": {}
+}
