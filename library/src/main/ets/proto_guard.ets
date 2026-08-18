@@ -16,9 +16,12 @@ export const isProtoKey = (key: string): boolean => {
   return false;
 };
 
-// Check if an object owns a key — uses Object.keys().indexOf() to avoid
-// Object.prototype.hasOwnProperty.call() (forbidden in ArkTS R9).
-// Note: ArkTS also forbids the `in` operator (arkts-no-in), so indexOf is used.
+// Check if an object owns a key.
+// ArkTS API 9 forbids Object.prototype.hasOwnProperty (and Function.call/apply)
+// and the `in` operator (arkts-no-in). Object.keys(obj).indexOf(key) is legal
+// but O(n) plus an allocation; merge/parse call this per key, so large inputs
+// became O(n²). Object.getOwnPropertyDescriptor is O(1), own-properties only,
+// and does not use hasOwnProperty or `in`.
 export const hasOwnKey = (obj: Object, key: string): boolean => {
-  return Object.keys(obj).indexOf(key) !== -1;
+  return Object.getOwnPropertyDescriptor(obj, key) !== undefined;
 };
