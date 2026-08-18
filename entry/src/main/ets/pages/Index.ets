@@ -43,6 +43,8 @@ struct TestIndex {
     this.t18_skipNulls();
     this.t19_encoderDecoder();
     this.t20_edgeCases();
+    this.t21_hasOwnKeyOwnVsInherited();
+    this.t22_mergePathCorrectness();
   }
 
   private record(name: string, passed: boolean, expected: string, actual: string): void {
@@ -316,6 +318,87 @@ struct TestIndex {
     const passed: boolean = p1 && p2 && p3 && p4;
     const actual: string = JSON.stringify({ empty: p1, prefix: p2, dupe: p3, rt: p4 });
     this.record('T20 Edge cases', passed, 'all 4: true', actual);
+  }
+
+  // T21: hasOwnKey — own vs inherited vs missing
+  // stringify validates `format` via hasOwnKey(formatters, name). Own keys
+  // (RFC1738/RFC3986) succeed; inherited Object.prototype names and missing
+  // names must throw, as if `in`/`hasOwnProperty` were used they would pass.
+  t21_hasOwnKeyOwnVsInherited(): void {
+    const payload: Record<string, Object> = {} as Record<string, Object>;
+    payload['a'] = '1';
+
+    const rfc3986Opts: StringifyOptions = { format: 'RFC3986' };
+    const rfc1738Opts: StringifyOptions = { format: 'RFC1738' };
+    const ownRfc3986: boolean = stringify(payload, rfc3986Opts) === 'a=1';
+    const ownRfc1738: boolean = stringify(payload, rfc1738Opts) === 'a=1';
+
+    const throwsUnknown = (fmt: string): boolean => {
+      try {
+        const opts: StringifyOptions = { format: fmt };
+        stringify(payload, opts);
+        return false;
+      } catch (e) {
+        return e instanceof TypeError;
+      }
+    };
+
+    const missing: boolean = throwsUnknown('notAFormat');
+    const inheritedToString: boolean = throwsUnknown('toString');
+    const inheritedCtor: boolean = throwsUnknown('constructor');
+    const inheritedValueOf: boolean = throwsUnknown('valueOf');
+
+    const passed: boolean = ownRfc3986 && ownRfc1738 && missing &&
+      inheritedToString && inheritedCtor && inheritedValueOf;
+    const actual: string = JSON.stringify({
+      ownRfc3986: ownRfc3986,
+      ownRfc1738: ownRfc1738,
+      missing: missing,
+      inheritedToString: inheritedToString,
+      inheritedCtor: inheritedCtor,
+      inheritedValueOf: inheritedValueOf
+    });
+    this.record('T21 hasOwnKey own vs inherited/missing', passed,
+      'own formats ok; inherited/missing TypeError', actual);
+  }
+
+  // T22: merge path — overlapping nested keys combine; new keys are added
+  t22_mergePathCorrectness(): void {
+    // Object merge: second pair must deep-merge into existing `user`, not replace it
+    const nested: Record<string, Object> = parse('user[name]=Ann&user[age]=20');
+    const user: Record<string, Object> = nested['user'] as Record<string, Object>;
+    const nestedOk: boolean = user !== undefined &&
+      user['name'] === 'Ann' && user['age'] === '20';
+
+    // Duplicate leaf under the same parent combines into an array
+    const dup: Record<string, Object> = parse('user[tag]=a&user[tag]=b');
+    const dupUser: Record<string, Object> = dup['user'] as Record<string, Object>;
+    const tags: Object[] = dupUser['tag'] as Object[];
+    const dupOk: boolean = Array.isArray(tags) && tags.length === 2 &&
+      tags[0] === 'a' && tags[1] === 'b';
+
+    // Array-index merge: same index deep-merges objects; sibling index is added
+    const arr: Record<string, Object> = parse('a[0][x]=1&a[0][y]=2&a[1][z]=3');
+    const aVal: Object[] = arr['a'] as Object[];
+    const first: Record<string, Object> = aVal[0] as Record<string, Object>;
+    const second: Record<string, Object> = aVal[1] as Record<string, Object>;
+    const arrOk: boolean = Array.isArray(aVal) && aVal.length === 2 &&
+      first['x'] === '1' && first['y'] === '2' && second['z'] === '3';
+
+    // Sibling top-level keys (the former O(n²) path) stay distinct
+    const flat: Record<string, Object> = parse('k0=v0&k1=v1&k2=v2&k0=v0b');
+    const k0: Object[] = flat['k0'] as Object[];
+    const flatOk: boolean = Array.isArray(k0) && k0[0] === 'v0' && k0[1] === 'v0b' &&
+      flat['k1'] === 'v1' && flat['k2'] === 'v2';
+
+    const passed: boolean = nestedOk && dupOk && arrOk && flatOk;
+    const actual: string = JSON.stringify({
+      nested: nestedOk,
+      dup: dupOk,
+      arr: arrOk,
+      flat: flatOk
+    });
+    this.record('T22 Merge-path correctness', passed, 'all 4: true', actual);
   }
 
   build(): void {

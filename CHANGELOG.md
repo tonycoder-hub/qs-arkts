@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- `hasOwnKey` now uses `Object.getOwnPropertyDescriptor` for an O(1) own-property
+  check (ArkTS API 9 forbids `hasOwnProperty` and `in`). Merges of large objects
+  are no longer O(n²) from `Object.keys(obj).indexOf(key)`.
+
 ## 1.0.0 (2025-06-17)
 
 Initial release — qs v6.15.2 ported to HarmonyOS ArkTS.
